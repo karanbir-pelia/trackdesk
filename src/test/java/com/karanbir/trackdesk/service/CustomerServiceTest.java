@@ -85,6 +85,49 @@ class CustomerServiceTest {
     }
 
     @Test
+    void updateCustomer_success_returnsUpdatedResponse() {
+        CustomerRequest request = new CustomerRequest();
+        request.setName("Alice Updated");
+        request.setEmail("alice2@example.com");
+        request.setPhone("555-9999");
+
+        Customer updated = new Customer("Alice Updated", "alice2@example.com", "555-9999");
+        updated.setId(1L);
+
+        when(customerRepository.findById(1L)).thenReturn(Optional.of(customer));
+        when(customerRepository.save(any(Customer.class))).thenReturn(updated);
+
+        CustomerResponse result = customerService.updateCustomer(1L, request);
+        assertThat(result.getName()).isEqualTo("Alice Updated");
+        assertThat(result.getEmail()).isEqualTo("alice2@example.com");
+    }
+
+    @Test
+    void updateCustomer_notFound_throwsAndIncrementsCounter() {
+        SimpleMeterRegistry freshRegistry = new SimpleMeterRegistry();
+        CustomerServiceImpl freshService = new CustomerServiceImpl(customerRepository, freshRegistry);
+
+        when(customerRepository.findById(99L)).thenReturn(Optional.empty());
+
+        CustomerRequest request = new CustomerRequest();
+        request.setName("X");
+        request.setEmail("x@x.com");
+
+        assertThatThrownBy(() -> freshService.updateCustomer(99L, request))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("99");
+
+        assertThat(freshRegistry.find("trackdesk.customers.not_found").counter().count()).isEqualTo(1.0);
+    }
+
+    @Test
+    void deleteCustomer_success_callsDeleteById() {
+        when(customerRepository.existsById(1L)).thenReturn(true);
+        customerService.deleteCustomer(1L);
+        verify(customerRepository, times(1)).deleteById(1L);
+    }
+
+    @Test
     void deleteCustomer_notFound_throwsException() {
         when(customerRepository.existsById(99L)).thenReturn(false);
         assertThatThrownBy(() -> customerService.deleteCustomer(99L))

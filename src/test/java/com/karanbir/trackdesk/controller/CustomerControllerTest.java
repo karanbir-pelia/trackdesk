@@ -17,6 +17,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -93,5 +96,38 @@ class CustomerControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateCustomer_validInput_returns200() throws Exception {
+        CustomerRequest req = new CustomerRequest();
+        req.setName("Alice Updated");
+        req.setEmail("alice2@example.com");
+
+        CustomerResponse res = new CustomerResponse(1L, "Alice Updated", "alice2@example.com", null);
+        when(customerService.updateCustomer(eq(1L), any())).thenReturn(res);
+
+        mockMvc.perform(put("/api/customers/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Alice Updated"));
+    }
+
+    @Test
+    void deleteCustomer_returns204() throws Exception {
+        doNothing().when(customerService).deleteCustomer(1L);
+
+        mockMvc.perform(delete("/api/customers/1"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void deleteCustomer_notFound_returns404() throws Exception {
+        doThrow(new ResourceNotFoundException("Customer not found with id: 99"))
+                .when(customerService).deleteCustomer(99L);
+
+        mockMvc.perform(delete("/api/customers/99"))
+                .andExpect(status().isNotFound());
     }
 }

@@ -12,6 +12,7 @@ A customer support ticket management REST API built with Java and Spring Boot, w
 | Metrics | Micrometer + Prometheus |
 | Dashboard | Grafana |
 | Testing | JUnit 5, Mockito, MockMvc |
+| Coverage | JaCoCo (80%+ enforced) |
 | API Docs | SpringDoc / Swagger UI |
 | Build | Maven |
 
@@ -22,6 +23,7 @@ A customer support ticket management REST API built with Java and Spring Boot, w
 - **Observability** — custom Micrometer counters (tickets created, tickets resolved, lookup misses) + a timer for status queries, all scraped by Prometheus
 - **Input validation** — Jakarta Validation on all request bodies; meaningful 400 responses
 - **Swagger UI** — live API documentation at `/swagger-ui.html`
+- **Code coverage** — JaCoCo enforces 80%+ instruction coverage; report generated at `target/site/jacoco/index.html`
 - **Seed data** — 3 customers and 6 tickets pre-loaded on startup
 
 ## Getting Started
@@ -40,10 +42,14 @@ A customer support ticket management REST API built with Java and Spring Boot, w
 ### Run Tests
 
 ```bash
+# Run tests only
 ./mvnw clean test
+
+# Run tests + generate JaCoCo coverage report
+./mvnw clean verify
 ```
 
-All 26 tests pass (unit, integration, metrics).
+All 41 tests pass (unit, integration, metrics). Coverage report: `target/site/jacoco/index.html`
 
 ### Key URLs
 

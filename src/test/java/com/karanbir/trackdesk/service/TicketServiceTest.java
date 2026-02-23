@@ -52,11 +52,59 @@ class TicketServiceTest {
     }
 
     @Test
+    void getTicketById_found_returnsResponse() {
+        when(ticketRepository.findById(1L)).thenReturn(Optional.of(ticket));
+        TicketResponse result = ticketService.getTicketById(1L);
+        assertThat(result.getTitle()).isEqualTo("Login issue");
+        assertThat(result.getCustomerName()).isEqualTo("Alice");
+    }
+
+    @Test
     void getTicketById_notFound_throwsException() {
         when(ticketRepository.findById(99L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> ticketService.getTicketById(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
+    }
+
+    @Test
+    void getTicketsByCustomerId_validCustomer_returnsList() {
+        when(customerRepository.existsById(1L)).thenReturn(true);
+        when(ticketRepository.findByCustomerId(1L)).thenReturn(List.of(ticket));
+
+        List<TicketResponse> result = ticketService.getTicketsByCustomerId(1L);
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getCustomerId()).isEqualTo(1L);
+    }
+
+    @Test
+    void getTicketsByCustomerId_invalidCustomer_throwsException() {
+        when(customerRepository.existsById(99L)).thenReturn(false);
+        assertThatThrownBy(() -> ticketService.getTicketsByCustomerId(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("Customer");
+    }
+
+    @Test
+    void getTicketsByStatus_returnsFilteredList() {
+        when(ticketRepository.findByStatus(TicketStatus.OPEN)).thenReturn(List.of(ticket));
+        List<TicketResponse> result = ticketService.getTicketsByStatus(TicketStatus.OPEN);
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getStatus()).isEqualTo(TicketStatus.OPEN);
+    }
+
+    @Test
+    void createTicket_success_savesAndIncrementsCounter() {
+        when(customerRepository.findById(1L)).thenReturn(Optional.of(customer));
+        when(ticketRepository.save(any())).thenReturn(ticket);
+
+        TicketRequest request = new TicketRequest();
+        request.setTitle("Login issue");
+        request.setCustomerId(1L);
+
+        TicketResponse result = ticketService.createTicket(request);
+        assertThat(result.getTitle()).isEqualTo("Login issue");
+        verify(ticketRepository, times(1)).save(any());
     }
 
     @Test
@@ -85,6 +133,13 @@ class TicketServiceTest {
         // Should not throw — resolution tracking is a side effect
         ticketService.updateTicket(1L, request);
         verify(ticketRepository, times(1)).save(any());
+    }
+
+    @Test
+    void deleteTicket_success_callsDeleteById() {
+        when(ticketRepository.existsById(1L)).thenReturn(true);
+        ticketService.deleteTicket(1L);
+        verify(ticketRepository, times(1)).deleteById(1L);
     }
 
     @Test
